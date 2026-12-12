@@ -1,10 +1,10 @@
---- a/custom_components/wyzeapi/light.py
-+++ b/custom_components/wyzeapi/light.py
+--- a/light.py
++++ b/light.py
 @@ -32,6 +32,7 @@
  )
  import homeassistant.util.color as color_util
  
-+from .local_light import async_set_light
++from .wyze_local import async_set_light
  from .const import (
      BULB_LOCAL_CONTROL,
      CAMERA_UPDATED,

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Wrapper around lght.real for the Home Assistant host.
+# HA has two NICs; its IoT NIC (enp6s19) cannot ARP the camera (neighbour stays INCOMPLETE),
+# so the direct path never works. Send the camera through the primary NIC gateway instead
+# (routed path, covered by the UniFi rule "HA to Back Door cam (local light)").
+# Route is not persistent: it is re-added on every call.
+for a in "$@"; do conf="$a"; done
+IP=$(sed -n "s/^host *= *\([0-9.]*\).*/\1/p" "$conf" 2>/dev/null | head -1)
+R=$(ip -4 route show default 2>/dev/null | head -1)
+GW=$(echo "$R" | awk "{print \$3}")
+DEV=$(echo "$R" | awk "{print \$5}")
+[ -n "$IP" ] && [ -n "$GW" ] && [ -n "$DEV" ] && ip route replace "$IP/32" via "$GW" dev "$DEV" 2>/dev/null
+exec /config/wyze_local/lght.real "$@"

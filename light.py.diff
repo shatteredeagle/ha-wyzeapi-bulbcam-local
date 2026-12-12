@@ -1,0 +1,39 @@
+--- a/custom_components/wyzeapi/light.py
++++ b/custom_components/wyzeapi/light.py
+@@ -32,6 +32,7 @@
+ )
+ import homeassistant.util.color as color_util
+ 
++from .local_light import async_set_light
+ from .const import (
+     BULB_LOCAL_CONTROL,
+     CAMERA_UPDATED,
+@@ -421,6 +422,14 @@
+     @token_exception_handler
+     async def async_turn_on(self, **kwargs) -> None:
+         """Turn the floodlight on."""
++        if self._light_type == "bulbcam" and await async_set_light(
++            self.hass, self._device, True
++        ):
++            # Local LAN control (the cloud command does not move this light).
++            self._device.floodlight = True
++            self._just_updated = True
++            self.async_schedule_update_ha_state()
++            return
+         try:
+             await self._service.floodlight_on(self._device)
+         except (AccessTokenError, ParameterError, UnknownApiError) as err:
+@@ -437,6 +446,13 @@
+     @token_exception_handler
+     async def async_turn_off(self, **kwargs):
+         """Turn the floodlight off."""
++        if self._light_type == "bulbcam" and await async_set_light(
++            self.hass, self._device, False
++        ):
++            self._device.floodlight = False
++            self._just_updated = True
++            self.async_schedule_update_ha_state()
++            return
+         try:
+             await self._service.floodlight_off(self._device)
+         except (AccessTokenError, ParameterError, UnknownApiError) as err:
